@@ -27,8 +27,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
+      # GitHub's Ubuntu runners come with the Android SDK installed ($ANDROID_HOME).
       - name: Install
         run: npm ci
 
