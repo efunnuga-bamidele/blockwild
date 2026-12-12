@@ -27,6 +27,8 @@ export class TouchControls {
   onInventory: () => void = () => {};
   onPause: () => void = () => {};
   onDrop: () => void = () => {};
+  /** True when holding should use the held item (food) instead of breaking. */
+  holdUses: () => boolean = () => false;
 
   constructor(parent: HTMLElement, private readonly input: Input) {
     this.root = document.createElement('div');
@@ -64,7 +66,9 @@ export class TouchControls {
       this.lookStart = { x: t.clientX, y: t.clientY, t: performance.now() };
       this.lookMoved = false;
       this.holdTimer = window.setTimeout(() => {
-        if (this.lookId !== null && !this.lookMoved) this.input.touchBreak = true;
+        if (this.lookId === null || this.lookMoved) return;
+        if (this.holdUses()) this.input.touchUse = true;
+        else this.input.touchBreak = true;
       }, HOLD_MS);
     }, { passive: false });
 
@@ -74,7 +78,10 @@ export class TouchControls {
         if (t.identifier === this.lookId) {
           this.input.addLook((t.clientX - this.lookLast.x) * LOOK_SCALE, (t.clientY - this.lookLast.y) * LOOK_SCALE);
           this.lookLast = { x: t.clientX, y: t.clientY };
-          if (Math.hypot(t.clientX - this.lookStart.x, t.clientY - this.lookStart.y) > TAP_MOVE_PX) this.lookMoved = true;
+          if (!this.lookMoved && Math.hypot(t.clientX - this.lookStart.x, t.clientY - this.lookStart.y) > TAP_MOVE_PX) {
+            this.lookMoved = true;
+            clearTimeout(this.holdTimer);
+          }
         }
       }
     }, { passive: true });
@@ -90,8 +97,8 @@ export class TouchControls {
           this.lookId = null;
           clearTimeout(this.holdTimer);
           const quick = performance.now() - this.lookStart.t < HOLD_MS;
-          if (!this.input.touchBreak && !this.lookMoved && quick) this.input.touchPlaceUntil = performance.now() + 90;
-          this.input.touchBreak = false;
+          if (!this.input.touchBreak && !this.input.touchUse && !this.lookMoved && quick) this.input.touchPlaceUntil = performance.now() + 90;
+          this.input.touchBreak = this.input.touchUse = false;
         }
       }
     };

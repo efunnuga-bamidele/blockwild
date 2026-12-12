@@ -85,6 +85,10 @@ if (touch) {
   touch.onInventory = () => { if (state === 'playing') openInventory(); };
   touch.onPause = () => { if (state === 'playing') input.unlock(); };
   touch.onDrop = () => { if (state === 'playing') throwSelected(); };
+  touch.holdUses = () => {
+    const held = inventory.selectedStack;
+    return !!held && !!foodInfo(held.id) && mode === 'survival';
+  };
   // Tap a hotbar slot to choose it.
   document.querySelectorAll('.hotbar .slot').forEach((el, i) =>
     el.addEventListener('touchstart', (e) => { e.preventDefault(); input.chooseSlot(i); }, { passive: false }));
@@ -621,7 +625,7 @@ document.addEventListener('click', (e) => {
   switch (target.dataset.action) {
     case 'new-world':
       showTitlePanel('new-world');
-      $<HTMLInputElement>('name-input').focus();
+      if (!input.touch) $<HTMLInputElement>('name-input').focus(); // on phones, don't pop up the keyboard
       break;
     case 'back':
       showTitlePanel('title-main');
@@ -744,8 +748,48 @@ function pickBlock() {
 }
 
 // ---------- Main loop ----------
+inventoryScreen.onCloseRequest = () => { if (state === 'inventory') closeInventory(); };
+
+// ---------- Fit windows to small screens ----------
+const FIT_SELECTOR = '.screen:not([hidden]):not(.hidden) > .card, .screen:not([hidden]):not(.hidden) > .menu, .screen:not([hidden]):not(.hidden) > div > .card, .inventory-panel';
+/** Shrink any open window that is taller or wider than the screen so all of it can be seen and tapped. */
+function fitWindows() {
+  const maxH = innerHeight - 12, maxW = innerWidth - 12;
+  document.querySelectorAll<HTMLElement>(FIT_SELECTOR).forEach((el) => {
+    if (!el.offsetParent && el.style.zoom === '') return;
+    el.style.zoom = '';
+    const r = el.getBoundingClientRect();
+    if (!r.height) return;
+    const k = Math.min(1, maxH / r.height, maxW / r.width);
+    if (k < 1) el.style.zoom = String(Math.max(0.45, Math.floor(k * 100) / 100));
+  });
+}
+setInterval(() => { if (state !== 'playing') fitWindows(); }, 250);
+addEventListener('resize', fitWindows);
+
+// ---------- Android back button ----------
+// Back closes the open window or pauses, like Esc, instead of leaving the app.
+const cap = (window as { Capacitor?: { isNativePlatform(): boolean } }).Capacitor;
+if (cap?.isNativePlatform()) {
+  void import('@capacitor/app').then(({ App }) => {
+    void App.addListener('backButton', () => {
+      for (const overlay of ['controls', 'settings', 'about']) if (!$(overlay).hidden) { $(overlay).hidden = true; return; }
+      if (state === 'inventory') closeInventory();
+      else if (state === 'talking') dialogue.close(true);
+      else if (state === 'playing') input.unlock();
+      else if (state === 'paused' || state === 'ready') input.requestLock();
+      else if (state === 'title') {
+        if ($('title-main').hidden) showTitlePanel('title-main');
+        else void App.minimizeApp();
+      }
+    });
+    // Leaving the app pauses and saves.
+    void App.addListener('pause', () => { if (state === 'playing') input.unlock(); void saveCurrent(); });
+  });
+}
+
 // Inside the Android app there is nothing to download.
-if ((window as { Capacitor?: { isNativePlatform(): boolean } }).Capacitor?.isNativePlatform()) $('apk-link').hidden = true;
+if (cap?.isNativePlatform()) $('apk-link').hidden = true;
 
 startSession(TITLE_SEED);
 setState('title');
@@ -784,7 +828,10 @@ function creatureActions(controls: typeof IDLE_INPUT): typeof IDLE_INPUT {
   let breaking = controls.breaking, placing = controls.placing;
 
   if (!controls.breaking) attackHeld = false;
-  if (controls.breaking && !attackHeld && creature) {
+  // On a touch screen a tap is the quick action, so tapping a creature (not one of the Wayfolk) attacks it.
+  const tapAttack = input.touch && controls.placing && !useHeld && creature && creature.kind !== 'wayfolk';
+  if (tapAttack) useHeld = true;
+  if ((controls.breaking || tapAttack) && !attackHeld && creature) {
     attackHeld = true;
     heldItem.swingNow();
     const tool = heldTool();

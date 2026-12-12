@@ -44,6 +44,8 @@ export class Input {
   touchJump = false;
   touchSneak = false;
   touchBreak = false;
+  /** Holding to use the held item (eating) rather than break. */
+  touchUse = false;
   /** Placing stays held until this time (a short tap gives a brief pulse). */
   touchPlaceUntil = 0;
   onLockChange: (locked: boolean) => void = () => {};
@@ -103,7 +105,7 @@ export class Input {
     this.buttons.clear();
     this.sprintLatched = false;
     this.touchMove = { forward: 0, strafe: 0, sprint: false };
-    this.touchJump = this.touchSneak = this.touchBreak = false;
+    this.touchJump = this.touchSneak = this.touchBreak = this.touchUse = false;
     this.touchPlaceUntil = 0;
   }
 
@@ -182,7 +184,7 @@ export class Input {
       sneak: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSneak,
       sprint: this.sprintLatched || this.touchMove.sprint,
       breaking: this.buttons.has(0) || this.touchBreak,
-      placing: this.buttons.has(2) || performance.now() < this.touchPlaceUntil,
+      placing: this.buttons.has(2) || this.touchUse || performance.now() < this.touchPlaceUntil,
     };
   }
 }

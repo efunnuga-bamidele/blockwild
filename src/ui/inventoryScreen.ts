@@ -16,6 +16,8 @@ export class InventoryScreen {
   /** Items that didn't fit back in the inventory when closing. */
   onDropOverflow: (stack: ItemStack) => void = () => {};
   onClick: () => void = () => {};
+  /** The Close button was pressed. */
+  onCloseRequest: () => void = () => {};
   onCraft: (stack: ItemStack) => void = () => {};
 
   private held: ItemStack | null = null;
@@ -98,7 +100,15 @@ export class InventoryScreen {
 
     const hint = document.createElement('p');
     hint.className = 'inventory-hint';
-    hint.textContent = 'Click: pick up / put down · Right-click: split / place one · Shift-click: move · E or Esc: close';
+    const touch = matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+    hint.textContent = touch
+      ? 'Tap: pick up / put down · Hold: split / place one'
+      : 'Click: pick up / put down · Right-click: split / place one · Shift-click: move · E or Esc: close';
+    const close = document.createElement('button');
+    close.className = 'btn inventory-close';
+    close.textContent = 'Close';
+    close.addEventListener('click', () => this.onCloseRequest());
+    panel.appendChild(close);
 
     panel.append(catTitle, catalogue, this.craftTitle, this.craftSection, this.furnaceSection, heading('Inventory'), main, hot, hint);
     this.root.appendChild(panel);
@@ -108,7 +118,11 @@ export class InventoryScreen {
     this.root.append(this.heldEl, this.tooltip);
     parent.appendChild(this.root);
 
-    this.root.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.root.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      // On a touch screen a long press is the right click: split a stack or place one item.
+      if (touch) (e.target as HTMLElement).closest('.slot')?.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
+    });
     this.root.addEventListener('mousemove', (e) => this.onMove(e));
   }
 
