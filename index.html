@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0e1116" />
+    <title>Blockwild</title>
+  </head>
+  <body class="state-title">
+    <canvas id="game"></canvas>
+    <div id="crosshair"></div>
+
+    <!-- Title screen: the live world turns slowly behind it. -->
+    <div id="title" class="screen">
+      <div class="title-left">
+        <h1 class="logo">BLOCKWILD</h1>
+        <p class="tagline">Explore · Gather · Build · Survive</p>
+
+        <div id="title-main" class="menu">
+          <button class="btn primary" data-action="continue" id="continue-btn" hidden>Continue</button>
+          <button class="btn" data-action="new-world" id="new-world-btn">New World</button>
+          <button class="btn" data-action="show-worlds" id="worlds-btn" hidden>Saved Worlds</button>
+          <div class="row">
+            <button class="btn" data-action="show-settings">Settings</button>
+            <button class="btn" data-action="show-controls">Controls</button>
+            <button class="btn" data-action="show-about">About</button>
+          </div>
+          <a class="btn download" id="apk-link" href="https://github.com/efunnuga-bamidele/blockwild/releases/latest/download/Blockwild.apk" download>
+            Download for Android (APK)
+          </a>
+        </div>
+
+        <div id="worlds" class="menu card" hidden>
+          <h2>Saved Worlds</h2>
+          <div id="world-list" class="world-list"></div>
+          <button class="btn" data-action="back">Back</button>
+        </div>
+
+        <div id="new-world" class="menu card" hidden>
+          <h2>New World</h2>
+          <label class="field">
+            <span>World name</span>
+            <input id="name-input" type="text" maxlength="32" placeholder="My World" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>World seed</span>
+            <input id="seed-input" type="text" maxlength="40" placeholder="Leave empty for a random world" spellcheck="false" />
+          </label>
+          <div class="field">
+            <span>Game mode</span>
+            <div class="segmented" id="mode-select">
+              <button class="seg active" data-mode="survival">Survival</button>
+              <button class="seg" data-mode="creative">Creative</button>
+            </div>
+            <p class="mode-help" id="mode-help">Gather blocks by breaking them. What you place comes from your inventory.</p>
+          </div>
+          <div class="row">
+            <button class="btn" data-action="back">Back</button>
+            <button class="btn primary" data-action="create-world">Create World</button>
+          </div>
+        </div>
+      </div>
+      <p class="credits">Designed by Dad · Built for Samuel Efunnuga · Music and sound made in code · Font: Pixelify Sans (SIL Open Font License)</p>
+    </div>
+
+    <div id="loading" class="screen dim" hidden>
+      <div class="card centred">
+        <h1 class="logo small">BLOCKWILD</h1>
+        <p class="tagline" id="loading-text">Generating world…</p>
+        <div class="bar"><div id="loading-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="pause" class="screen dim" hidden>
+      <div class="card centred menu">
+        <h2 id="pause-title">Paused</h2>
+        <button class="btn primary" data-action="resume" id="resume-btn">Resume</button>
+        <button class="btn" data-action="toggle-mode" id="mode-btn">Game mode: Survival</button>
+        <button class="btn" data-action="toggle-music" id="music-btn">Music: On</button>
+        <div class="row">
+          <button class="btn" data-action="show-settings">Settings</button>
+          <button class="btn" data-action="show-controls">Controls</button>
+        </div>
+        <button class="btn danger" data-action="quit">Save &amp; Quit to Title</button>
+        <p class="seed-line" id="seed-line"></p>
+      </div>
+    </div>
+
+    <div id="controls" class="screen dim" hidden>
+      <div class="card centred">
+        <h2>Controls</h2>
+        <table class="keys">
+          <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move</td></tr>
+          <tr><td>Double-tap <kbd>W</kbd></td><td>Sprint</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Jump · swim up · double-tap to fly (Creative)</td></tr>
+          <tr><td><kbd>Shift</kbd></td><td>Sneak · fly down</td></tr>
+          <tr><td><kbd>Left click</kbd> (hold)</td><td>Break block</td></tr>
+          <tr><td><kbd>Right click</kbd></td><td>Place block · use table or furnace · eat (hold)</td></tr>
+          <tr><td><kbd>Middle click</kbd></td><td>Pick the block you're looking at</td></tr>
+          <tr><td><kbd>1</kbd>–<kbd>9</kbd> · scroll</td><td>Choose hotbar slot</td></tr>
+          <tr><td><kbd>E</kbd></td><td>Inventory</td></tr>
+          <tr><td><kbd>Q</kbd></td><td>Throw the held item</td></tr>
+          <tr><td><kbd>M</kbd></td><td>Music on/off</td></tr>
+          <tr><td><kbd>F3</kbd></td><td>Debug info</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Pause</td></tr>
+        </table>
+        <button class="btn primary" data-action="close-controls">Done</button>
+      </div>
+    </div>
+
+    <div id="death" class="screen" hidden>
+      <div class="centred menu">
+        <h1>You died</h1>
+        <p id="death-cause"></p>
+        <button class="btn primary" data-action="respawn">Respawn</button>
+        <button class="btn" data-action="quit">Quit to Title</button>
+      </div>
+    </div>
+
+    <div id="hurt-flash"></div>
+    <div id="settings" class="screen dim" hidden>
+      <div class="card centred settings-card">
+        <h2>Settings</h2>
+        <div id="settings-list" class="settings-list"></div>
+        <div class="row">
+          <button class="btn" data-action="reset-settings">Reset</button>
+          <button class="btn primary" data-action="close-settings">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="about" class="screen dim" hidden>
+      <div class="card centred about-card">
+        <h1 class="logo small">BLOCKWILD</h1>
+        <p class="tagline">An original voxel sandbox</p>
+        <p class="dedication">Designed by Dad · Built for Samuel Efunnuga</p>
+        <p>Every texture, creature, sound and piece of music in Blockwild is made by code as the game runs. There are no image or audio files.</p>
+        <h3>Built with</h3>
+        <p>Three.js (MIT licence) · simplex-noise (MIT licence) · Vite · TypeScript</p>
+        <h3>Font</h3>
+        <p>Pixelify Sans, © The Pixelify Sans Project Authors, used under the SIL Open Font License 1.1.</p>
+        <button class="btn primary" data-action="close-about">Done</button>
+      </div>
+    </div>
+
+    <div id="underwater"></div>
+    <div id="hud"></div>
+    <pre id="debug" hidden></pre>
+    <div id="mode-toast"></div>
+    <div id="now-playing"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+/** Every texture tile in the block atlas. The value is the layer index in the texture array. */
+export const Tile = {
+  GrassTop: 0,
+  GrassSide: 1,
+  Dirt: 2,
+  Stone: 3,
+  Sand: 4,
+  Water: 5,
+  LogSide: 6,
+  LogTop: 7,
+  Leaves: 8,
+  Snow: 9,
+  SnowSide: 10,
+  Gravel: 11,
+  Bedrock: 12,
+  CoalOre: 13,
+  IronOre: 14,
+  GoldOre: 15,
+  CrystalOre: 16,
+  CactusSide: 17,
+  CactusTop: 18,
+  Ice: 19,
+  TallGrass: 20,
+  FlowerRed: 21,
+  FlowerYellow: 22,
+  DeadBush: 23,
+  SpruceLeaves: 24,
+  Torch: 25,
+  Planks: 26,
+  Cobblestone: 27,
+  CraftingTop: 28,
+  CraftingSide: 29,
+  FurnaceFront: 30,
+  FurnaceTop: 31,
+  Glass: 32,
+} as const;
+export type Tile = (typeof Tile)[keyof typeof Tile];
+
+export const TILE_COUNT = Object.keys(Tile).length;
+export const TILE_SIZE = 16;

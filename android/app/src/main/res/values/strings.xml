@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Blockwild</string>
+    <string name="title_activity_main">Blockwild</string>
+    <string name="package_name">com.efunnuga.blockwild</string>
+    <string name="custom_url_scheme">com.efunnuga.blockwild</string>
+</resources>
