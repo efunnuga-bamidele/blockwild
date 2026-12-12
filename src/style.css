@@ -231,7 +231,9 @@ body.touch .touch-btn.sneak { right: max(32px, env(safe-area-inset-right)); bott
 body.touch .touch-btn.jump { bottom: 104px; }
 body.touch .touch-btn.inv { bottom: 196px; }
 body.touch .touch-btn.drop { bottom: 196px; }
-body.touch .credits { display: none; }
+/* The credits stay on phones, except while the New World form needs the room. */
+body.touch #title:has(#new-world:not([hidden])) .credits { display: none; }
+body.touch .credits { font-size: 11px; bottom: 6px; }
 body.touch #title .menu { margin-left: max(24px, env(safe-area-inset-left)); }
 @media (max-height: 500px) {
   body.touch .hotbar .slot { width: 44px; height: 44px; }

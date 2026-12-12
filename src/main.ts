@@ -751,7 +751,8 @@ function pickBlock() {
 inventoryScreen.onCloseRequest = () => { if (state === 'inventory') closeInventory(); };
 
 // ---------- Fit windows to small screens ----------
-const FIT_SELECTOR = '.screen:not([hidden]):not(.hidden) > .card, .screen:not([hidden]):not(.hidden) > .menu, .screen:not([hidden]):not(.hidden) > div > .card, .inventory-panel';
+const OPEN = '.screen:not(#title):not([hidden]):not(.hidden)';
+const FIT_SELECTOR = `#title:not([hidden]) .title-left, ${OPEN} > .card, ${OPEN} > .menu, ${OPEN} > div > .card, .inventory-panel`;
 /** Shrink any open window that is taller or wider than the screen so all of it can be seen and tapped. */
 function fitWindows() {
   const maxH = innerHeight - 12, maxW = innerWidth - 12;
