@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "com.efunnuga.blockwild"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Each GitHub build gets a higher number, so phones accept it as an update.
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
+        versionName "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,7 +23,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Blockwild's permanent signing key. On GitHub it comes from the repository's secrets (decoded by the
+    // workflow); every build signed with it installs as an update over the last one and keeps saved worlds.
+    def keystoreFile = file("blockwild-release.p12")
+    signingConfigs {
+        blockwild {
+            if (keystoreFile.exists()) {
+                storeFile keystoreFile
+                storeType "pkcs12"
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "blockwild"
+                keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (keystoreFile.exists()) signingConfig signingConfigs.blockwild
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

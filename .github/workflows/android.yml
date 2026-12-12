@@ -41,10 +41,21 @@ jobs:
 
       - name: Build APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          # Sign with Blockwild's permanent key so each build installs as an update. Stop if it's missing,
+          # rather than publishing an APK that phones would refuse as an update.
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "::error::Signing key secrets are missing"; exit 1; fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/blockwild-release.p12
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../Blockwild.apk
+          rm app/blockwild-release.p12
+          # Confirm the APK carries the permanent key's certificate.
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs ../Blockwild.apk | grep -i "SHA-256" 
 
       - name: Publish release
         env:
