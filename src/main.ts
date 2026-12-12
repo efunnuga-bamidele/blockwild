@@ -102,10 +102,18 @@ inventory.onChange = () => {
 };
 
 let toastTimer = 0;
-function toast(text: string) {
+function toast(text: string, seconds = 1.4) {
   $('mode-toast').textContent = text;
   $('mode-toast').classList.add('show');
-  toastTimer = 1.4;
+  toastTimer = seconds;
+}
+
+/** On phones, the first few times play starts, say how to break and place blocks. */
+function touchTip() {
+  const shown = Number(localStorage.getItem('blockwild-touch-tips') ?? 0);
+  if (shown >= 3) return;
+  localStorage.setItem('blockwild-touch-tips', String(shown + 1));
+  toast('Hold your finger on a block to break it · tap to place', 5);
 }
 
 // ---------- The world being played (or shown behind the title) ----------
@@ -529,8 +537,10 @@ function show(screen: (typeof screens)[number] | null) {
 }
 
 function setState(next: State) {
+  const prev = state;
   state = next;
   document.body.className = (next === 'title' ? 'state-title' : 'state-game') + (touch ? ' touch' : '');
+  if (touch && next === 'playing' && prev !== 'playing' && prev !== 'inventory' && prev !== 'talking') touchTip();
   touch?.show(next === 'playing');
   if (next === 'title') show('title');
   else if (next === 'loading') show('loading');
